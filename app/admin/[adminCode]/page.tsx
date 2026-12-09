@@ -1,0 +1,150 @@
+import { notFound, redirect } from 'next/navigation';
+import { createClient } from '@/lib/supabase/server';
+import { generateCandidates, fmtRange } from '@/lib/candidates';
+import { scoreCandidates } from '@/lib/scoring';
+import CopyButton from '@/components/CopyButton';
+import type { EventRow, SpecialBlockRow, ResponseRow, ResponsePickRow } from '@/types';
+
+export default async function AdminPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ adminCode: string }>;
+  searchParams: Promise<{ new?: string }>;
+}) {
+  const { adminCode } = await params;
+  const { new: isNew } = await searchParams;
+
+  const supabase = await createClient();
+
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/auth/login');
+
+  const { data: event } = await supabase
+    .from('events')
+    .select('*')
+    .eq('admin_code', adminCode)
+    .single<EventRow>();
+
+  if (!event) notFound();
+  if (event.creator_user_id !== user.id) notFound();
+
+  const { data: specials } = await supabase
+    .from('special_blocks')
+    .select('*')
+    .eq('event_id', event.id);
+
+  const { data: responses } = await supabase
+    .from('responses')
+    .select('*')
+    .eq('event_id', event.id)
+    .order('created_at', { ascending: true });
+
+  const responseIds = (responses ?? []).map(r => r.id);
+  const { data: picks } = responseIds.length > 0
+    ? await supabase.from('response_picks').select('*').in('response_id', responseIds)
+    : { data: [] };
+
+  const responsesWithPicks = (responses ?? []).map(r => ({
+    ...r,
+    picks: ((picks ?? []) as ResponsePickRow[]).filter(p => p.response_id === r.id),
+  })) as (ResponseRow & { picks: ResponsePickRow[] })[];
+
+  const candidates = generateCandidates(event, (specials ?? []) as SpecialBlockRow[]);
+  const ranked = scoreCandidates(candidates, responsesWithPicks);
+  const top3 = ranked.slice(0, 3);
+
+  const shareUrl = `${process.env.NEXT_PUBLIC_APP_URL}/e/${event.share_code}`;
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-xl font-medium">{event.title}</h1>
+        <p className="text-sm text-fg-muted mt-1">
+          {responses?.length ?? 0} of {event.group_size} responded
+        </p>
+      </div>
+
+      {isNew && (
+        <div className="rounded-md bg-success-bg text-success-fg p-4 text-sm">
+          Event created. Share this link with the group:
+        </div>
+      )}
+
+      <div className="rounded-md bg-bg-subtle p-3 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-xs text-fg-muted mb-0.5">Share with group</div>
+          <div className="text-sm font-mono truncate">{shareUrl}</div>
+        </div>
+        <CopyButton text={shareUrl} />
+      </div>
+
+      {ranked.length === 0 ? (
+        <div className="text-center py-10 text-fg-muted">No candidate dates match the criteria.</div>
+      ) : (
+        <>
+          <section>
+            <div className="text-xs uppercase tracking-wider text-fg-muted mb-2">Top picks</div>
+            <div className="space-y-2">
+              {top3.map((c, i) => (
+                <div key={c.id} className={`rounded-lg p-4 ${i === 0 ? 'border-2 border-accent' : 'border border-border'}`}>
+                  <div className="flex items-center justify-between gap-3 mb-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-fg-muted">#{i+1}</span>
+                      <span className="font-medium">{fmtRange(c.start, c.length)}</span>
+                      {c.isSpecial && c.label && (
+                        <span className="text-xs text-fg-muted">· {c.label}</span>
+                      )}
+                    </div>
+                    {i === 0 && (
+                      <span className="text-xs px-2 py-0.5 rounded bg-accent-bg text-accent-fg font-medium">Recommended</span>
+                    )}
+                  </div>
+                  <div className="flex gap-2 flex-wrap text-xs">
+                    <Pill tone={c.available === (responses?.length ?? 0) ? 'success' : 'neutral'}>
+                      {c.available}/{responses?.length ?? 0} available
+                    </Pill>
+                    {c.favorites > 0 && <Pill>{c.favorites} {c.favorites === 1 ? 'favorite' : 'favorites'}</Pill>}
+                    {c.avgRank != null && <Pill>avg rank {c.avgRank.toFixed(1)}</Pill>}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section>
+            <div className="text-xs uppercase tracking-wider text-fg-muted mb-2">Full ranking</div>
+            <div className="text-sm">
+              {ranked.map((c, i) => (
+                <div key={c.id} className="flex items-center gap-3 py-2 border-b border-border">
+                  <span className="text-xs text-fg-subtle w-5">{i+1}</span>
+                  <span className="flex-1">{fmtRange(c.start, c.length)}</span>
+                  {c.isSpecial && c.label && <span className="text-xs text-fg-subtle">{c.label}</span>}
+                  <span className="text-xs text-fg-muted">
+                    {c.available}/{responses?.length ?? 0}
+                    {c.avgRank != null && ` · ${c.avgRank.toFixed(1)}`}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+        </>
+      )}
+
+      <section>
+        <div className="text-xs uppercase tracking-wider text-fg-muted mb-2">Responses</div>
+        <div className="flex gap-1.5 flex-wrap">
+          {(responses ?? []).map(r => <Pill key={r.id}>{r.name}</Pill>)}
+          {Array.from({ length: Math.max(0, event.group_size - (responses?.length ?? 0)) }).map((_, i) => (
+            <Pill key={`p${i}`}>waiting…</Pill>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function Pill({ children, tone = 'neutral' }: { children: React.ReactNode; tone?: 'neutral' | 'success' }) {
+  const cls = tone === 'success' ? 'bg-success-bg text-success-fg' : 'bg-bg-muted text-fg-muted';
+  return <span className={`inline-block px-2 py-0.5 rounded text-xs font-medium ${cls}`}>{children}</span>;
+}

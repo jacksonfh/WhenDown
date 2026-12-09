@@ -1,0 +1,68 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: 0 0% 100%;
+  --bg-subtle: 30 10% 97%;
+  --bg-muted: 30 8% 94%;
+  --fg: 0 0% 12%;
+  --fg-muted: 0 0% 40%;
+  --fg-subtle: 0 0% 60%;
+  --border: 0 0% 88%;
+  --accent: 210 70% 45%;
+  --accent-fg: 210 70% 25%;
+  --accent-bg: 210 70% 95%;
+  --success: 150 50% 35%;
+  --success-fg: 150 50% 25%;
+  --success-bg: 150 50% 92%;
+  --danger: 0 60% 45%;
+  --danger-fg: 0 60% 30%;
+  --danger-bg: 0 60% 95%;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: 0 0% 9%;
+    --bg-subtle: 0 0% 12%;
+    --bg-muted: 0 0% 16%;
+    --fg: 0 0% 96%;
+    --fg-muted: 0 0% 65%;
+    --fg-subtle: 0 0% 45%;
+    --border: 0 0% 22%;
+    --accent: 210 70% 65%;
+    --accent-fg: 210 70% 85%;
+    --accent-bg: 210 70% 18%;
+    --success: 150 50% 60%;
+    --success-fg: 150 50% 80%;
+    --success-bg: 150 50% 15%;
+    --danger: 0 70% 65%;
+    --danger-fg: 0 70% 85%;
+    --danger-bg: 0 70% 18%;
+  }
+}
+
+html, body {
+  background: hsl(var(--bg));
+  color: hsl(var(--fg));
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+button { font-family: inherit; }
+
+input[type="date"], input[type="number"], input[type="text"], input[type="email"], select {
+  background: hsl(var(--bg));
+  color: hsl(var(--fg));
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 14px;
+  font-family: inherit;
+}
+
+input:focus, select:focus {
+  outline: none;
+  border-color: hsl(var(--accent));
+  box-shadow: 0 0 0 3px hsl(var(--accent-bg));
+}
