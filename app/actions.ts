@@ -6,6 +6,13 @@ import { eventCreateSchema, responseSubmitSchema } from '@/types';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 
+export async function signOut() {
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  revalidatePath('/', 'layout');
+  redirect('/');
+}
+
 export async function createEvent(formData: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();

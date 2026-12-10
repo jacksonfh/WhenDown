@@ -1,6 +1,7 @@
 import './globals.css';
 import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
+import { signOut } from './actions';
 
 export const metadata: Metadata = {
   title: 'WhenDown',
@@ -18,9 +19,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <header className="border-b border-border">
             <div className="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
               <a href="/" className="font-medium text-base">WhenDown</a>
-              <nav className="text-sm text-fg-muted">
+              <nav className="text-sm text-fg-muted flex items-center gap-3">
                 {user ? (
-                  <a href="/" className="hover:text-fg">{user.email}</a>
+                  <>
+                    <a href="/" className="hover:text-fg">{user.email}</a>
+                    <form action={signOut}>
+                      <button type="submit" className="hover:text-fg">Sign out</button>
+                    </form>
+                  </>
                 ) : (
                   <a href="/auth/login" className="hover:text-fg">Sign in</a>
                 )}
