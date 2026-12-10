@@ -12,24 +12,36 @@ export function dayKey(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
+/**
+ * Generate candidates. For each (date in range × allowed_start_day), we create
+ * one candidate for each length from event_length (min) to event_length_max (max),
+ * provided the block fits in the date range.
+ *
+ * Candidate id includes the length so Fri-Sat and Fri-Sun are distinct records.
+ */
 export function generateCandidates(
-  event: Pick<EventRow, 'start_date' | 'end_date' | 'allowed_start_days' | 'event_length'>,
+  event: Pick<EventRow, 'start_date' | 'end_date' | 'allowed_start_days' | 'event_length' | 'event_length_max'>,
   specials: SpecialBlockRow[],
 ): Candidate[] {
   const start = parseDate(event.start_date);
   const end = parseDate(event.end_date);
+  const minLen = event.event_length;
+  const maxLen = event.event_length_max ?? event.event_length;
   const out: Candidate[] = [];
 
   const cursor = new Date(start);
   while (cursor <= end) {
     if (event.allowed_start_days.includes(cursor.getDay())) {
-      const blockEnd = new Date(cursor);
-      blockEnd.setDate(blockEnd.getDate() + event.event_length - 1);
-      if (blockEnd <= end) {
+      for (let len = minLen; len <= maxLen; len++) {
+        const blockEnd = new Date(cursor);
+        blockEnd.setDate(blockEnd.getDate() + len - 1);
+        if (blockEnd > end) continue;
+        // Id suffix with length for uniqueness when min != max.
+        const id = minLen === maxLen ? dayKey(cursor) : `${dayKey(cursor)}-${len}`;
         out.push({
-          id: dayKey(cursor),
+          id,
           start: new Date(cursor),
-          length: event.event_length,
+          length: len,
           isSpecial: false,
         });
       }
@@ -47,7 +59,11 @@ export function generateCandidates(
     });
   }
 
-  out.sort((a, b) => a.start.getTime() - b.start.getTime());
+  out.sort((a, b) => {
+    const t = a.start.getTime() - b.start.getTime();
+    if (t !== 0) return t;
+    return a.length - b.length;
+  });
   return out;
 }
 

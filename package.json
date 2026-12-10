@@ -12,6 +12,7 @@
     "@supabase/ssr": "^0.5.1",
     "@supabase/supabase-js": "^2.45.0",
     "clsx": "^2.1.1",
+    "lucide-react": "^0.460.0",
     "next": "latest",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

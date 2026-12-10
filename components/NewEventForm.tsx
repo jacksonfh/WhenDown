@@ -4,6 +4,8 @@ import { useState, useTransition } from 'react';
 import { createEvent } from '@/app/actions';
 import { DAY_LABELS } from '@/types';
 import CalendarPreview from './CalendarPreview';
+import IconPicker from './IconPicker';
+import EventIcon from './EventIcon';
 
 type SpecialBlock = { startDate: string; length: number; label: string };
 
@@ -18,9 +20,13 @@ export default function NewEventForm() {
   });
   const [allowedStartDays, setAllowedStartDays] = useState<number[]>([5, 6]);
   const [eventLength, setEventLength] = useState(2);
+  const [eventLengthMax, setEventLengthMax] = useState(2);
   const [groupSize, setGroupSize] = useState(5);
+  const [iconName, setIconName] = useState<string | null>(null);
+  const [iconColor, setIconColor] = useState<string | null>(null);
   const [specialBlocks, setSpecialBlocks] = useState<SpecialBlock[]>([]);
   const [showSpecial, setShowSpecial] = useState(false);
+  const [showIcon, setShowIcon] = useState(false);
   const [error, setError] = useState('');
   const [pending, startTransition] = useTransition();
 
@@ -34,6 +40,17 @@ export default function NewEventForm() {
     setSpecialBlocks([...specialBlocks, { startDate: next.toISOString().slice(0, 10), length: 3, label: '' }]);
   }
 
+  // Keep max >= min when min changes
+  function setMin(n: number) {
+    const v = Math.max(1, n || 1);
+    setEventLength(v);
+    if (eventLengthMax < v) setEventLengthMax(v);
+  }
+  function setMax(n: number) {
+    const v = Math.max(eventLength, n || eventLength);
+    setEventLengthMax(v);
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
@@ -44,7 +61,10 @@ export default function NewEventForm() {
     fd.set('endDate', endDate);
     allowedStartDays.forEach(d => fd.append('allowedStartDays', String(d)));
     fd.set('eventLength', String(eventLength));
+    fd.set('eventLengthMax', String(eventLengthMax));
     fd.set('groupSize', String(groupSize));
+    if (iconName) fd.set('iconName', iconName);
+    if (iconColor) fd.set('iconColor', iconColor);
     fd.set('specialBlocks', JSON.stringify(specialBlocks));
 
     startTransition(async () => {
@@ -57,7 +77,14 @@ export default function NewEventForm() {
     <form onSubmit={submit} className="space-y-5">
       <div>
         <label className="block text-sm text-fg-muted mb-1.5">Event title</label>
-        <input value={title} onChange={e => setTitle(e.target.value)} className="w-full" placeholder="Bachelor weekend at the beach" required />
+        <div className="flex gap-2 items-center">
+          {iconName && (
+            <div className="w-10 h-10 rounded-md border border-border flex items-center justify-center shrink-0">
+              <EventIcon name={iconName} color={iconColor} size={20} />
+            </div>
+          )}
+          <input value={title} onChange={e => setTitle(e.target.value)} className="flex-1" placeholder="Bachelor weekend at the beach" required />
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
@@ -97,11 +124,16 @@ export default function NewEventForm() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-3 gap-3">
         <div>
-          <label className="block text-sm text-fg-muted mb-1.5">Length (days)</label>
+          <label className="block text-sm text-fg-muted mb-1.5">Min length (days)</label>
           <input type="number" min={1} max={30} value={eventLength}
-            onChange={e => setEventLength(Math.max(1, Number(e.target.value) || 1))} className="w-full" />
+            onChange={e => setMin(Number(e.target.value))} className="w-full" />
+        </div>
+        <div>
+          <label className="block text-sm text-fg-muted mb-1.5">Max length (days)</label>
+          <input type="number" min={eventLength} max={30} value={eventLengthMax}
+            onChange={e => setMax(Number(e.target.value))} className="w-full" />
         </div>
         <div>
           <label className="block text-sm text-fg-muted mb-1.5">Group size</label>
@@ -109,7 +141,37 @@ export default function NewEventForm() {
             onChange={e => setGroupSize(Math.max(2, Number(e.target.value) || 2))} className="w-full" />
         </div>
       </div>
+      {eventLengthMax > eventLength && (
+        <p className="text-xs text-fg-subtle -mt-3">
+          Each allowed start day generates one option per length — e.g. Fri-Sat, Fri-Sun, Fri-Mon.
+        </p>
+      )}
 
+      {/* Icon */}
+      <div className="border border-border rounded-md">
+        <button type="button" onClick={() => setShowIcon(!showIcon)}
+          className="w-full flex items-center justify-between p-3 text-left">
+          <span className="flex items-center gap-2">
+            <span className={`text-fg-subtle transition-transform ${showIcon ? 'rotate-90' : ''}`}>›</span>
+            <span className="text-sm font-medium">Icon</span>
+            <span className="text-xs text-fg-subtle">
+              {iconName ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <EventIcon name={iconName} color={iconColor} size={14} />
+                  {iconName}
+                </span>
+              ) : 'Optional'}
+            </span>
+          </span>
+        </button>
+        {showIcon && (
+          <div className="p-3 pt-0">
+            <IconPicker iconName={iconName} iconColor={iconColor} onChange={(n, c) => { setIconName(n); setIconColor(c); }} />
+          </div>
+        )}
+      </div>
+
+      {/* Special dates */}
       <div className="border border-border rounded-md">
         <button
           type="button"
@@ -154,6 +216,7 @@ export default function NewEventForm() {
           endDate={endDate}
           allowedStartDays={allowedStartDays}
           eventLength={eventLength}
+          eventLengthMax={eventLengthMax}
           specialBlocks={specialBlocks}
         />
       </div>

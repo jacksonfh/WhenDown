@@ -9,6 +9,7 @@ type Props = {
   endDate: string;
   allowedStartDays: number[];
   eventLength: number;
+  eventLengthMax?: number;
   specialBlocks: { startDate: string; length: number; label?: string }[];
   decisions?: Record<string, 'yes' | 'no'>;
   onCellClick?: (candidateId: string) => void;
@@ -20,6 +21,7 @@ export default function CalendarPreview({
   endDate,
   allowedStartDays,
   eventLength,
+  eventLengthMax,
   specialBlocks,
   decisions = {},
   onCellClick,
@@ -27,12 +29,15 @@ export default function CalendarPreview({
 }: Props) {
   const [currentMonth, setCurrentMonth] = useState(() => parseDate(startDate));
 
+  const maxLen = eventLengthMax ?? eventLength;
+
   const candidates: Candidate[] = generateCandidates(
     {
       start_date: startDate,
       end_date: endDate,
       allowed_start_days: allowedStartDays,
       event_length: eventLength,
+      event_length_max: maxLen,
     },
     specialBlocks.map((sb, i) => ({
       id: `preview-special-${i}`,
@@ -43,8 +48,19 @@ export default function CalendarPreview({
     })),
   );
 
-  const blockDates: Record<string, { isStart: boolean; candidateId: string; isSpecial: boolean }> = {};
+  // Build blockDates: only consider the MIN-length candidate for each start date for visualization.
+  // When lengths vary, the swipe view is the better place for per-length picking.
+  const seenStarts = new Set<string>();
+  const minLenCandidates: Candidate[] = [];
   for (const c of candidates) {
+    const startKey = dayKey(c.start);
+    if (seenStarts.has(startKey)) continue;
+    seenStarts.add(startKey);
+    minLenCandidates.push(c);
+  }
+
+  const blockDates: Record<string, { isStart: boolean; candidateId: string; isSpecial: boolean }> = {};
+  for (const c of minLenCandidates) {
     for (let i = 0; i < c.length; i++) {
       const d = new Date(c.start);
       d.setDate(d.getDate() + i);
@@ -126,6 +142,9 @@ export default function CalendarPreview({
 
       <div className="text-xs text-fg-subtle mt-2">
         {candidates.length} {candidates.length === 1 ? 'date' : 'dates'} match
+        {maxLen > eventLength && mode === 'respond' && (
+          <span> — use swipe view to pick specific lengths</span>
+        )}
       </div>
     </div>
   );

@@ -20,7 +20,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <a href="/" className="font-medium text-base">WhenDown</a>
               <nav className="text-sm text-fg-muted">
                 {user ? (
-                  <span>{user.email}</span>
+                  <a href="/" className="hover:text-fg">{user.email}</a>
                 ) : (
                   <a href="/auth/login" className="hover:text-fg">Sign in</a>
                 )}

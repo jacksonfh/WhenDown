@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { generateCandidates, fmtRange } from '@/lib/candidates';
 import { scoreCandidates } from '@/lib/scoring';
 import CopyButton from '@/components/CopyButton';
+import EventIcon from '@/components/EventIcon';
 import type { EventRow, SpecialBlockRow, ResponseRow, ResponsePickRow } from '@/types';
 
 export default async function AdminPage({
@@ -58,11 +59,18 @@ export default async function AdminPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-medium">{event.title}</h1>
-        <p className="text-sm text-fg-muted mt-1">
-          {responses?.length ?? 0} of {event.group_size} responded
-        </p>
+      <div className="flex items-center gap-3">
+        {event.icon_name && (
+          <div className="w-12 h-12 rounded-md bg-bg-subtle flex items-center justify-center shrink-0">
+            <EventIcon name={event.icon_name} color={event.icon_color} size={24} />
+          </div>
+        )}
+        <div>
+          <h1 className="text-xl font-medium">{event.title}</h1>
+          <p className="text-sm text-fg-muted mt-1">
+            {responses?.length ?? 0} of {event.group_size} responded
+          </p>
+        </div>
       </div>
 
       {isNew && (

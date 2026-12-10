@@ -16,13 +16,20 @@ export async function createEvent(formData: FormData) {
   let specialBlocks: { startDate: string; length: number; label?: string }[] = [];
   try { specialBlocks = JSON.parse(specialBlocksRaw); } catch { /* ignore */ }
 
+  const eventLengthMaxRaw = formData.get('eventLengthMax');
+  const eventLength = Number(formData.get('eventLength'));
+  const eventLengthMax = eventLengthMaxRaw ? Number(eventLengthMaxRaw) : eventLength;
+
   const parsed = eventCreateSchema.safeParse({
     title: formData.get('title'),
     startDate: formData.get('startDate'),
     endDate: formData.get('endDate'),
     allowedStartDays,
-    eventLength: Number(formData.get('eventLength')),
+    eventLength,
+    eventLengthMax,
     groupSize: Number(formData.get('groupSize')),
+    iconName: formData.get('iconName')?.toString() || null,
+    iconColor: formData.get('iconColor')?.toString() || null,
     specialBlocks,
   });
 
@@ -45,7 +52,10 @@ export async function createEvent(formData: FormData) {
       end_date: data.endDate,
       allowed_start_days: data.allowedStartDays,
       event_length: data.eventLength,
+      event_length_max: data.eventLengthMax,
       group_size: data.groupSize,
+      icon_name: data.iconName ?? null,
+      icon_color: data.iconColor ?? null,
     })
     .select()
     .single();

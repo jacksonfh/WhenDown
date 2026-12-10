@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import { generateCandidates, fmtRange } from '@/lib/candidates';
 import { submitResponse } from '@/app/actions';
 import CalendarPreview from './CalendarPreview';
+import EventIcon from './EventIcon';
 import type { EventRow, SpecialBlockRow, Candidate } from '@/types';
 
 type Stage = 'name' | 'pick' | 'rank' | 'done';
@@ -29,9 +30,16 @@ export default function RespondentFlow({ event, specials, shareCode }: Props) {
   if (stage === 'name') {
     return (
       <div className="max-w-sm mx-auto py-6 space-y-4">
-        <div>
-          <h1 className="text-xl font-medium">{event.title}</h1>
-          <p className="text-sm text-fg-muted mt-1">Enter your name to start.</p>
+        <div className="flex items-center gap-3">
+          {event.icon_name && (
+            <div className="w-12 h-12 rounded-md bg-bg-subtle flex items-center justify-center shrink-0">
+              <EventIcon name={event.icon_name} color={event.icon_color} size={24} />
+            </div>
+          )}
+          <div>
+            <h1 className="text-xl font-medium">{event.title}</h1>
+            <p className="text-sm text-fg-muted mt-1">Enter your name to start.</p>
+          </div>
         </div>
         <input
           autoFocus
@@ -103,9 +111,16 @@ export default function RespondentFlow({ event, specials, shareCode }: Props) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-lg font-medium">{event.title}</h1>
-          <p className="text-sm text-fg-muted">Hi {name} — are you free?</p>
+        <div className="flex items-center gap-2 min-w-0">
+          {event.icon_name && (
+            <div className="w-9 h-9 rounded-md bg-bg-subtle flex items-center justify-center shrink-0">
+              <EventIcon name={event.icon_name} color={event.icon_color} size={18} />
+            </div>
+          )}
+          <div className="min-w-0">
+            <h1 className="text-lg font-medium truncate">{event.title}</h1>
+            <p className="text-sm text-fg-muted">Hi {name} — are you free?</p>
+          </div>
         </div>
         <div className="flex gap-1 p-1 bg-bg-subtle rounded-md">
           {(['swipe', 'calendar'] as Mode[]).map(m => (

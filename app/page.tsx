@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
+import EventIcon from '@/components/EventIcon';
 import type { EventRow } from '@/types';
 
 export default async function HomePage() {
@@ -69,11 +70,18 @@ export default async function HomePage() {
             <Link
               key={e.id}
               href={`/admin/${e.admin_code}`}
-              className="block rounded-md border border-border p-4 hover:bg-bg-subtle"
+              className="flex items-center gap-3 rounded-md border border-border p-4 hover:bg-bg-subtle"
             >
-              <div className="font-medium">{e.title}</div>
-              <div className="text-sm text-fg-muted mt-1">
-                {e.start_date} → {e.end_date} · group of {e.group_size}
+              {e.icon_name && (
+                <div className="w-10 h-10 rounded-md bg-bg-subtle flex items-center justify-center shrink-0">
+                  <EventIcon name={e.icon_name} color={e.icon_color} size={20} />
+                </div>
+              )}
+              <div className="flex-1 min-w-0">
+                <div className="font-medium truncate">{e.title}</div>
+                <div className="text-sm text-fg-muted mt-1">
+                  {e.start_date} → {e.end_date} · group of {e.group_size}
+                </div>
               </div>
             </Link>
           ))}
