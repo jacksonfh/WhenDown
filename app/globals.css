@@ -51,14 +51,19 @@ html, body {
 * { box-sizing: border-box; }
 button { font-family: inherit; }
 
-input[type="date"], input[type="number"], input[type="text"], input[type="email"], select {
-  background: hsl(var(--bg));
+input[type="date"], input[type="number"], input[type="text"], input[type="email"], input:not([type]), select {
+  background: hsl(var(--bg-subtle));
   color: hsl(var(--fg));
   border: 1px solid hsl(var(--border));
   border-radius: 8px;
-  padding: 8px 12px;
+  padding: 10px 14px;
   font-size: 14px;
   font-family: inherit;
+}
+
+input::placeholder {
+  color: hsl(var(--fg-subtle));
+  opacity: 1;
 }
 
 input:focus, select:focus {
