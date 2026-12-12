@@ -222,8 +222,7 @@ function SwipeDeck({
               </div>
               <MiniMonth
                 month={c.start}
-                highlightStart={c.start}
-                highlightLength={c.length}
+                highlights={[{ start: c.start, length: c.length }]}
               />
             </div>
           );
@@ -280,12 +279,62 @@ function RankStage({
     setRankOrder(next);
   };
 
+  // Group yes candidates by month for the overview calendar
+  const monthsWithPicks: Map<string, { month: Date; picks: Candidate[] }> = new Map();
+  for (const id of yesIds) {
+    const c = byId[id];
+    if (!c) continue;
+    const key = `${c.start.getFullYear()}-${c.start.getMonth()}`;
+    if (!monthsWithPicks.has(key)) {
+      monthsWithPicks.set(key, {
+        month: new Date(c.start.getFullYear(), c.start.getMonth(), 1),
+        picks: [],
+      });
+    }
+    monthsWithPicks.get(key)!.picks.push(c);
+  }
+  const monthEntries = [...monthsWithPicks.values()].sort(
+    (a, b) => a.month.getTime() - b.month.getTime(),
+  );
+
   return (
     <div className="space-y-5">
       <div>
         <h1 className="text-lg font-medium">Rank your picks</h1>
         <p className="text-sm text-fg-muted">Pick a favorite. Order more if you want.</p>
       </div>
+
+      {/* Overview calendar — all picks at a glance */}
+      {monthEntries.length > 0 && (
+        <div className="bg-bg-subtle rounded-lg p-3">
+          <div className="text-[11px] text-fg-muted text-center mb-2 uppercase tracking-wide font-medium">
+            Your picks
+          </div>
+          <div className="flex gap-4 flex-wrap justify-center">
+            {monthEntries.map(({ month, picks }) => (
+              <MiniMonth
+                key={`${month.getFullYear()}-${month.getMonth()}`}
+                month={month}
+                highlights={picks.map(c => ({
+                  start: c.start,
+                  length: c.length,
+                  variant: c.id === favoriteId ? 'favorite' : 'picked',
+                }))}
+              />
+            ))}
+          </div>
+          <div className="flex gap-3 justify-center mt-2 text-[10px] text-fg-subtle">
+            <span className="flex items-center gap-1">
+              <span className="inline-block w-2.5 h-2.5 rounded-sm" style={{ background: 'hsl(var(--accent))' }} />
+              Favorite
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="inline-block w-2.5 h-2.5 rounded-sm" style={{ background: 'hsl(var(--accent-bg))' }} />
+              Other picks
+            </span>
+          </div>
+        </div>
+      )}
 
       <div>
         <div className="text-xs uppercase tracking-wider text-fg-muted mb-2">Favorite (required)</div>
