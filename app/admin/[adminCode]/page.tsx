@@ -68,7 +68,12 @@ export default async function AdminPage({
         <div>
           <h1 className="text-xl font-medium">{event.title}</h1>
           <p className="text-sm text-fg-muted mt-1">
-            {responses?.length ?? 0} of {event.group_size} responded
+            {(() => {
+              const got = responses?.length ?? 0;
+              const target = event.group_size;
+              if (got >= target) return `${got} responded`;
+              return `${got} of ~${target} responded`;
+            })()}
           </p>
         </div>
       </div>

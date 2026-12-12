@@ -136,16 +136,21 @@ export default function NewEventForm() {
             onChange={e => setMax(Number(e.target.value))} className="w-full" />
         </div>
         <div>
-          <label className="block text-sm text-fg-muted mb-1.5">Group size</label>
+          <label className="block text-sm text-fg-muted mb-1.5">Expected attendees</label>
           <input type="number" min={2} max={50} value={groupSize}
             onChange={e => setGroupSize(Math.max(2, Number(e.target.value) || 2))} className="w-full" />
         </div>
       </div>
-      {eventLengthMax > eventLength && (
-        <p className="text-xs text-fg-subtle -mt-3">
-          Each allowed start day generates one option per length — e.g. Fri-Sat, Fri-Sun, Fri-Mon.
+      <div className="-mt-3 space-y-1">
+        <p className="text-xs text-fg-subtle">
+          Rough estimate is fine — more people can still respond.
         </p>
-      )}
+        {eventLengthMax > eventLength && (
+          <p className="text-xs text-fg-subtle">
+            Variable length: each allowed start day generates one option per length — e.g. Fri-Sat, Fri-Sun, Fri-Mon.
+          </p>
+        )}
+      </div>
 
       {/* Icon */}
       <div className="border border-border rounded-md">
@@ -180,15 +185,28 @@ export default function NewEventForm() {
         >
           <span className="flex items-center gap-2">
             <span className={`text-fg-subtle transition-transform ${showSpecial ? 'rotate-90' : ''}`}>›</span>
-            <span className="text-sm font-medium">Special dates</span>
-            <span className="text-xs text-fg-subtle">Holidays, vacation weeks ({specialBlocks.length})</span>
+            <span className="text-sm font-medium">Add one-off date options</span>
+            <span className="text-xs text-fg-subtle">
+              {specialBlocks.length > 0 ? `${specialBlocks.length} added` : 'Optional'}
+            </span>
           </span>
         </button>
         {showSpecial && (
-          <div className="p-3 pt-0 space-y-2">
-            <p className="text-xs text-fg-subtle">
-              These bypass the rules above — useful for holiday weekends with extra days.
-            </p>
+          <div className="p-3 pt-0 space-y-3">
+            <div className="bg-bg-subtle rounded-md p-3 space-y-2">
+              <p className="text-xs text-fg-muted font-medium">What is this for?</p>
+              <p className="text-xs text-fg-subtle">
+                Add specific dates that don&apos;t fit the rules above. Common uses:
+              </p>
+              <ul className="text-xs text-fg-subtle list-disc list-inside space-y-1 ml-1">
+                <li>A holiday weekend that can be longer than normal (3-day Memorial Day weekend when your usual trip is 2 days)</li>
+                <li>A specific week you&apos;re off work</li>
+                <li>Any other one-off date you want the group to consider</li>
+              </ul>
+              <p className="text-xs text-fg-subtle">
+                Each entry shows up as an extra option alongside the regular dates.
+              </p>
+            </div>
             {specialBlocks.map((sb, idx) => (
               <div key={idx} className="flex gap-2 items-center bg-bg-subtle rounded-md p-2">
                 <input type="date" value={sb.startDate}
