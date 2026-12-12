@@ -10,7 +10,7 @@ import IconPicker from './IconPicker';
 import EventIcon from './EventIcon';
 
 type SpecialBlock = { startDate: string; length: number; label: string };
-type Mode = 'weekend' | 'single-day' | 'custom';
+type Mode = 'weekend' | 'week' | 'single-day' | 'custom';
 
 const STEPS = ['Basics', 'Timing', 'Guests'] as const;
 
@@ -33,9 +33,9 @@ export default function NewEventForm() {
 
   // Timing
   const [mode, setMode] = useState<Mode>('weekend');
-  const [allowedStartDays, setAllowedStartDays] = useState<number[]>([5, 6]);
+  const [allowedStartDays, setAllowedStartDays] = useState<number[]>([6]); // Sat
   const [eventLength, setEventLength] = useState(2);
-  const [eventLengthMax, setEventLengthMax] = useState(3);
+  const [eventLengthMax, setEventLengthMax] = useState(2);
   const [addHolidays, setAddHolidays] = useState(false);
   const [specialBlocks] = useState<SpecialBlock[]>([]);
 
@@ -50,9 +50,13 @@ export default function NewEventForm() {
   function selectMode(m: Mode) {
     setMode(m);
     if (m === 'weekend') {
-      setAllowedStartDays([5, 6]);
+      setAllowedStartDays([6]); // Sat only
       setEventLength(2);
-      setEventLengthMax(3);
+      setEventLengthMax(2);
+    } else if (m === 'week') {
+      setAllowedStartDays([0]); // Sun only
+      setEventLength(7);
+      setEventLengthMax(7);
     } else if (m === 'single-day') {
       setEventLength(1);
       setEventLengthMax(1);
@@ -202,7 +206,13 @@ export default function NewEventForm() {
                 selected={mode === 'weekend'}
                 onClick={() => selectMode('weekend')}
                 title="Weekend"
-                subtitle="Fri or Sat start, 2–3 days"
+                subtitle="Saturday & Sunday — one option per week"
+              />
+              <ModeCard
+                selected={mode === 'week'}
+                onClick={() => selectMode('week')}
+                title="Week"
+                subtitle="A full week, Sunday to Saturday"
               />
               <ModeCard
                 selected={mode === 'single-day'}
@@ -214,7 +224,7 @@ export default function NewEventForm() {
                 selected={mode === 'custom'}
                 onClick={() => selectMode('custom')}
                 title="Multi-day custom"
-                subtitle="Pick allowed start days and length range"
+                subtitle="Pick start days and length range"
               />
             </div>
           </div>
@@ -280,7 +290,7 @@ export default function NewEventForm() {
             </>
           )}
 
-          {mode !== 'single-day' && (
+          {(mode === 'weekend' || mode === 'custom') && (
             <div className="border border-border rounded-md p-3">
               <label className="flex items-start gap-3 cursor-pointer">
                 <input
