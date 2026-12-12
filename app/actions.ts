@@ -27,6 +27,11 @@ export async function createEvent(formData: FormData) {
   const eventLength = Number(formData.get('eventLength'));
   const eventLengthMax = eventLengthMaxRaw ? Number(eventLengthMaxRaw) : eventLength;
 
+  const groupSizeRaw = formData.get('groupSize');
+  const groupSize = groupSizeRaw && groupSizeRaw.toString().trim() !== ''
+    ? Number(groupSizeRaw)
+    : null;
+
   const parsed = eventCreateSchema.safeParse({
     title: formData.get('title'),
     startDate: formData.get('startDate'),
@@ -34,7 +39,7 @@ export async function createEvent(formData: FormData) {
     allowedStartDays,
     eventLength,
     eventLengthMax,
-    groupSize: Number(formData.get('groupSize')),
+    groupSize,
     iconName: formData.get('iconName')?.toString() || null,
     iconColor: formData.get('iconColor')?.toString() || null,
     specialBlocks,
@@ -60,7 +65,7 @@ export async function createEvent(formData: FormData) {
       allowed_start_days: data.allowedStartDays,
       event_length: data.eventLength,
       event_length_max: data.eventLengthMax,
-      group_size: data.groupSize,
+      group_size: data.groupSize ?? null,
       icon_name: data.iconName ?? null,
       icon_color: data.iconColor ?? null,
     })

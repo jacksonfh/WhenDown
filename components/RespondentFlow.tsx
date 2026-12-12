@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { generateCandidates, fmtRange } from '@/lib/candidates';
+import { generateCandidates, fmtRange, describeCandidate } from '@/lib/candidates';
 import { submitResponse } from '@/app/actions';
 import CalendarPreview from './CalendarPreview';
 import EventIcon from './EventIcon';
@@ -214,10 +214,15 @@ function SwipeDeck({
               {c.isSpecial && c.label && (
                 <span className="text-xs text-fg-subtle mb-2">{c.label}</span>
               )}
-              <div className="text-xs text-fg-muted mb-2">
-                {c.length === 1 ? 'Single day' : `${c.length}-day block`}
-              </div>
-              <div className="text-lg font-medium text-center">{fmtRange(c.start, c.length)}</div>
+              {(() => {
+                const d = describeCandidate(c);
+                return (
+                  <>
+                    <div className="text-xs text-fg-muted mb-2">{d.secondary}</div>
+                    <div className="text-lg font-medium text-center">{d.primary}</div>
+                  </>
+                );
+              })()}
             </div>
           );
         })}
@@ -285,7 +290,7 @@ function RankStage({
         {favoriteId && byId[favoriteId] ? (
           <div className="flex items-center gap-3 p-3 bg-accent-bg/50 border border-accent/30 rounded-md">
             <span className="text-accent-fg">★</span>
-            <div className="flex-1 font-medium">{fmtRange(byId[favoriteId].start, byId[favoriteId].length)}</div>
+            <div className="flex-1 font-medium">{describeCandidate(byId[favoriteId]).primary}</div>
             <button onClick={() => setFavoriteId(null)} className="text-sm text-fg-muted hover:text-fg">Change</button>
           </div>
         ) : (
@@ -305,7 +310,7 @@ function RankStage({
               <div key={id} className="flex items-center gap-2 p-2.5 bg-bg border border-border rounded-md">
                 <button onClick={() => setFavoriteId(id)}
                   className="text-fg-subtle hover:text-accent-fg p-1" title="Make favorite">☆</button>
-                <div className="flex-1 text-sm font-medium">{fmtRange(c.start, c.length)}</div>
+                <div className="flex-1 text-sm font-medium">{describeCandidate(c).primary}</div>
                 {c.isSpecial && c.label && <span className="text-xs text-fg-subtle">{c.label}</span>}
                 <span className="text-xs text-fg-subtle">#{idx + 2}</span>
                 <div className="flex gap-1">

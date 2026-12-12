@@ -48,19 +48,11 @@ export default function CalendarPreview({
     })),
   );
 
-  // Build blockDates: only consider the MIN-length candidate for each start date for visualization.
-  // When lengths vary, the swipe view is the better place for per-length picking.
-  const seenStarts = new Set<string>();
-  const minLenCandidates: Candidate[] = [];
-  for (const c of candidates) {
-    const startKey = dayKey(c.start);
-    if (seenStarts.has(startKey)) continue;
-    seenStarts.add(startKey);
-    minLenCandidates.push(c);
-  }
-
+  // One candidate per start date now (candidate.length is the MAX length).
+  // The calendar highlights the full possible block so respondents see
+  // "if I say yes to Fri, it could run through Mon".
   const blockDates: Record<string, { isStart: boolean; candidateId: string; isSpecial: boolean }> = {};
-  for (const c of minLenCandidates) {
+  for (const c of candidates) {
     for (let i = 0; i < c.length; i++) {
       const d = new Date(c.start);
       d.setDate(d.getDate() + i);
@@ -142,8 +134,8 @@ export default function CalendarPreview({
 
       <div className="text-xs text-fg-subtle mt-2">
         {candidates.length} {candidates.length === 1 ? 'date' : 'dates'} match
-        {maxLen > eventLength && mode === 'respond' && (
-          <span> — use swipe view to pick specific lengths</span>
+        {maxLen > eventLength && (
+          <span> · {eventLength}–{maxLen} day trip</span>
         )}
       </div>
     </div>

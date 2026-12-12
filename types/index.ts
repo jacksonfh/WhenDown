@@ -29,7 +29,7 @@ export const eventCreateSchema = z.object({
   allowedStartDays: z.array(z.number().int().min(0).max(6)).min(1, 'Pick at least one start day'),
   eventLength: z.number().int().min(1).max(30),
   eventLengthMax: z.number().int().min(1).max(30),
-  groupSize: z.number().int().min(2).max(50),
+  groupSize: z.number().int().min(2).max(50).nullable().optional(),
   iconName: z.string().optional().nullable(),
   iconColor: z.string().optional().nullable(),
   specialBlocks: z.array(z.object({
@@ -64,7 +64,8 @@ export type ResponseSubmit = z.infer<typeof responseSubmitSchema>;
 export type Candidate = {
   id: string;
   start: Date;
-  length: number;
+  length: number;        // the max length (used for calendar block visualization)
+  lengthMin?: number;    // only set when the trip has a flexible length (min < max)
   isSpecial: boolean;
   label?: string;
 };
@@ -86,7 +87,7 @@ export type EventRow = {
   allowed_start_days: number[];
   event_length: number;         // min length
   event_length_max: number;     // max length (= event_length when fixed)
-  group_size: number;
+  group_size: number | null;    // null = creator left it blank
   icon_name: string | null;
   icon_color: string | null;
   closed_at: string | null;

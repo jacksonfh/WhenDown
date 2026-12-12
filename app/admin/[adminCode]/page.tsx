@@ -1,6 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { generateCandidates, fmtRange } from '@/lib/candidates';
+import { generateCandidates, describeCandidate } from '@/lib/candidates';
 import { scoreCandidates } from '@/lib/scoring';
 import CopyButton from '@/components/CopyButton';
 import EventIcon from '@/components/EventIcon';
@@ -71,7 +71,7 @@ export default async function AdminPage({
             {(() => {
               const got = responses?.length ?? 0;
               const target = event.group_size;
-              if (got >= target) return `${got} responded`;
+              if (!target || got >= target) return `${got} ${got === 1 ? 'response' : 'responses'}`;
               return `${got} of ~${target} responded`;
             })()}
           </p>
@@ -99,46 +99,58 @@ export default async function AdminPage({
           <section>
             <div className="text-xs uppercase tracking-wider text-fg-muted mb-2">Top picks</div>
             <div className="space-y-2">
-              {top3.map((c, i) => (
-                <div key={c.id} className={`rounded-lg p-4 ${i === 0 ? 'border-2 border-accent' : 'border border-border'}`}>
-                  <div className="flex items-center justify-between gap-3 mb-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-fg-muted">#{i+1}</span>
-                      <span className="font-medium">{fmtRange(c.start, c.length)}</span>
-                      {c.isSpecial && c.label && (
-                        <span className="text-xs text-fg-muted">· {c.label}</span>
+              {top3.map((c, i) => {
+                const d = describeCandidate(c);
+                return (
+                  <div key={c.id} className={`rounded-lg p-4 ${i === 0 ? 'border-2 border-accent' : 'border border-border'}`}>
+                    <div className="flex items-center justify-between gap-3 mb-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-xs text-fg-muted">#{i+1}</span>
+                        <span className="font-medium">{d.primary}</span>
+                        <span className="text-xs text-fg-muted">· {d.secondary}</span>
+                        {c.isSpecial && c.label && (
+                          <span className="text-xs text-fg-muted">· {c.label}</span>
+                        )}
+                      </div>
+                      {i === 0 && (
+                        <span className="text-xs px-2 py-0.5 rounded bg-accent-bg text-accent-fg font-medium">Recommended</span>
                       )}
                     </div>
-                    {i === 0 && (
-                      <span className="text-xs px-2 py-0.5 rounded bg-accent-bg text-accent-fg font-medium">Recommended</span>
-                    )}
+                    <div className="flex gap-2 flex-wrap text-xs">
+                      <Pill tone={c.available === (responses?.length ?? 0) ? 'success' : 'neutral'}>
+                        {c.available}/{responses?.length ?? 0} available
+                      </Pill>
+                      {c.favorites > 0 && <Pill>{c.favorites} {c.favorites === 1 ? 'favorite' : 'favorites'}</Pill>}
+                      {c.avgRank != null && <Pill>avg rank {c.avgRank.toFixed(1)}</Pill>}
+                    </div>
                   </div>
-                  <div className="flex gap-2 flex-wrap text-xs">
-                    <Pill tone={c.available === (responses?.length ?? 0) ? 'success' : 'neutral'}>
-                      {c.available}/{responses?.length ?? 0} available
-                    </Pill>
-                    {c.favorites > 0 && <Pill>{c.favorites} {c.favorites === 1 ? 'favorite' : 'favorites'}</Pill>}
-                    {c.avgRank != null && <Pill>avg rank {c.avgRank.toFixed(1)}</Pill>}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </section>
 
           <section>
             <div className="text-xs uppercase tracking-wider text-fg-muted mb-2">Full ranking</div>
             <div className="text-sm">
-              {ranked.map((c, i) => (
-                <div key={c.id} className="flex items-center gap-3 py-2 border-b border-border">
-                  <span className="text-xs text-fg-subtle w-5">{i+1}</span>
-                  <span className="flex-1">{fmtRange(c.start, c.length)}</span>
-                  {c.isSpecial && c.label && <span className="text-xs text-fg-subtle">{c.label}</span>}
-                  <span className="text-xs text-fg-muted">
-                    {c.available}/{responses?.length ?? 0}
-                    {c.avgRank != null && ` · ${c.avgRank.toFixed(1)}`}
-                  </span>
-                </div>
-              ))}
+              {ranked.map((c, i) => {
+                const d = describeCandidate(c);
+                return (
+                  <div key={c.id} className="flex items-center gap-3 py-2 border-b border-border">
+                    <span className="text-xs text-fg-subtle w-5">{i+1}</span>
+                    <div className="flex-1 min-w-0">
+                      <div className="truncate">{d.primary}</div>
+                      {c.lengthMin && c.lengthMin < c.length && (
+                        <div className="text-xs text-fg-subtle">{d.secondary}</div>
+                      )}
+                    </div>
+                    {c.isSpecial && c.label && <span className="text-xs text-fg-subtle">{c.label}</span>}
+                    <span className="text-xs text-fg-muted whitespace-nowrap">
+                      {c.available}/{responses?.length ?? 0}
+                      {c.avgRank != null && ` · ${c.avgRank.toFixed(1)}`}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
           </section>
         </>
@@ -148,7 +160,7 @@ export default async function AdminPage({
         <div className="text-xs uppercase tracking-wider text-fg-muted mb-2">Responses</div>
         <div className="flex gap-1.5 flex-wrap">
           {(responses ?? []).map(r => <Pill key={r.id}>{r.name}</Pill>)}
-          {Array.from({ length: Math.max(0, event.group_size - (responses?.length ?? 0)) }).map((_, i) => (
+          {event.group_size && Array.from({ length: Math.max(0, event.group_size - (responses?.length ?? 0)) }).map((_, i) => (
             <Pill key={`p${i}`}>waiting…</Pill>
           ))}
         </div>

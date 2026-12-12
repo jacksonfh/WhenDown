@@ -21,7 +21,7 @@ export default function NewEventForm() {
   const [allowedStartDays, setAllowedStartDays] = useState<number[]>([5, 6]);
   const [eventLength, setEventLength] = useState(2);
   const [eventLengthMax, setEventLengthMax] = useState(2);
-  const [groupSize, setGroupSize] = useState(5);
+  const [groupSize, setGroupSize] = useState<string>('');  // empty string = unset
   const [iconName, setIconName] = useState<string | null>(null);
   const [iconColor, setIconColor] = useState<string | null>(null);
   const [specialBlocks, setSpecialBlocks] = useState<SpecialBlock[]>([]);
@@ -62,7 +62,7 @@ export default function NewEventForm() {
     allowedStartDays.forEach(d => fd.append('allowedStartDays', String(d)));
     fd.set('eventLength', String(eventLength));
     fd.set('eventLengthMax', String(eventLengthMax));
-    fd.set('groupSize', String(groupSize));
+    if (groupSize.trim() !== '') fd.set('groupSize', groupSize);
     if (iconName) fd.set('iconName', iconName);
     if (iconColor) fd.set('iconColor', iconColor);
     fd.set('specialBlocks', JSON.stringify(specialBlocks));
@@ -138,19 +138,15 @@ export default function NewEventForm() {
         <div>
           <label className="block text-sm text-fg-muted mb-1.5">Expected attendees</label>
           <input type="number" min={2} max={50} value={groupSize}
-            onChange={e => setGroupSize(Math.max(2, Number(e.target.value) || 2))} className="w-full" />
+            placeholder="Optional"
+            onChange={e => setGroupSize(e.target.value)} className="w-full" />
         </div>
       </div>
-      <div className="-mt-3 space-y-1">
-        <p className="text-xs text-fg-subtle">
-          Rough estimate is fine — more people can still respond.
+      {eventLengthMax > eventLength && (
+        <p className="text-xs text-fg-subtle -mt-3">
+          Flexible length: each start date shows as a single option labeled &quot;{eventLength}–{eventLengthMax} day trip&quot;. The group can decide the actual length later.
         </p>
-        {eventLengthMax > eventLength && (
-          <p className="text-xs text-fg-subtle">
-            Variable length: each allowed start day generates one option per length — e.g. Fri-Sat, Fri-Sun, Fri-Mon.
-          </p>
-        )}
-      </div>
+      )}
 
       {/* Icon */}
       <div className="border border-border rounded-md">
