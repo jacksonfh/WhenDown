@@ -52,7 +52,7 @@ export default function MiniMonth({ month, highlights, hideHeader }: Props) {
   };
 
   return (
-    <div className="w-full max-w-[180px] mx-auto">
+    <div className="w-full max-w-[150px] sm:max-w-[180px] mx-auto">
       {!hideHeader && (
         <div className="text-[10px] text-fg-subtle text-center mb-1 font-medium uppercase tracking-wide">
           {month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}

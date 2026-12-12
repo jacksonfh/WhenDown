@@ -68,15 +68,15 @@ export default function RespondentFlow({
 
   if (stage === 'name') {
     return (
-      <div className="max-w-sm mx-auto py-6 space-y-4">
+      <div className="max-w-sm mx-auto py-2 sm:py-6 space-y-4">
         <div className="flex items-center gap-3">
           {event.icon_name && (
-            <div className="w-12 h-12 rounded-md bg-bg-subtle flex items-center justify-center shrink-0">
-              <EventIcon name={event.icon_name} color={event.icon_color} size={24} />
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-md bg-bg-subtle flex items-center justify-center shrink-0">
+              <EventIcon name={event.icon_name} color={event.icon_color} size={22} />
             </div>
           )}
-          <div>
-            <h1 className="text-xl font-medium">{event.title}</h1>
+          <div className="min-w-0">
+            <h1 className="text-xl font-medium truncate">{event.title}</h1>
             <p className="text-sm text-fg-muted mt-1">Enter your name to start.</p>
           </div>
         </div>
@@ -251,7 +251,7 @@ function SwipeDeck({
 
   return (
     <div className="space-y-3">
-      <div className="relative h-80">
+      <div className="relative h-[280px] sm:h-80">
         {[...remaining].reverse().map((c, i) => {
           const depth = remaining.length - 1 - i;
           const isTop = depth === 0;
@@ -259,7 +259,7 @@ function SwipeDeck({
           return (
             <div
               key={c.id}
-              className="absolute inset-0 bg-bg border border-border rounded-lg p-5 flex flex-col items-center justify-between"
+              className="absolute inset-0 bg-bg border border-border rounded-lg p-4 sm:p-5 flex flex-col items-center justify-between"
               style={{
                 transform: `translateY(${depth * 6}px) scale(${1 - depth * 0.03})`,
                 zIndex: isTop ? 3 : 3 - depth,

@@ -17,12 +17,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <div className="min-h-screen">
           <header className="border-b border-border">
-            <div className="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
-              <a href="/" className="font-medium text-base">WhenDown</a>
-              <nav className="text-sm text-fg-muted flex items-center gap-3">
+            <div className="max-w-3xl mx-auto px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+              <a href="/" className="font-medium text-base shrink-0">WhenDown</a>
+              <nav className="text-sm text-fg-muted flex items-center gap-3 min-w-0">
                 {user ? (
                   <>
-                    <a href="/" className="hover:text-fg">{user.email}</a>
+                    <a href="/" className="hover:text-fg truncate hidden sm:inline">{user.email}</a>
                     <form action={signOut}>
                       <button type="submit" className="hover:text-fg">Sign out</button>
                     </form>
@@ -33,7 +33,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               </nav>
             </div>
           </header>
-          <main className="max-w-3xl mx-auto px-4 py-8">
+          <main className="max-w-3xl mx-auto px-4 py-4 sm:py-8">
             {children}
           </main>
         </div>

@@ -72,11 +72,11 @@ export default async function AdminPage({
   const shareUrl = `${process.env.NEXT_PUBLIC_APP_URL}/e/${event.share_code}`;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <div className="flex items-center gap-3">
         {event.icon_name && (
-          <div className="w-12 h-12 rounded-md bg-bg-subtle flex items-center justify-center shrink-0">
-            <EventIcon name={event.icon_name} color={event.icon_color} size={24} />
+          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-md bg-bg-subtle flex items-center justify-center shrink-0">
+            <EventIcon name={event.icon_name} color={event.icon_color} size={22} />
           </div>
         )}
         <div>

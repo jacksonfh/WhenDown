@@ -66,7 +66,7 @@ export default function CalendarPreview({
   const daysInMonth = monthEnd.getDate();
 
   return (
-    <div className="bg-bg-subtle rounded-lg p-4">
+    <div className="bg-bg-subtle rounded-lg p-3 sm:p-4">
       <div className="flex justify-between items-center mb-3">
         <div className="text-sm font-medium">
           {currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}

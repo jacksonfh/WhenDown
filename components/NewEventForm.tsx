@@ -119,8 +119,8 @@ export default function NewEventForm() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Progress */}
+    <div className="space-y-4 sm:space-y-6">
+      {/* Progress: compact on mobile (circles + current label only), full on desktop */}
       <div className="flex items-center gap-2">
         {STEPS.map((label, i) => {
           const active = i === step;
@@ -128,7 +128,7 @@ export default function NewEventForm() {
           return (
             <div key={label} className="flex items-center gap-2 flex-1 min-w-0">
               <div
-                className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-medium shrink-0 ${
+                className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center text-xs font-medium shrink-0 ${
                   done ? 'bg-fg text-bg' :
                   active ? 'bg-accent text-white' :
                   'bg-bg-muted text-fg-subtle'
@@ -136,7 +136,7 @@ export default function NewEventForm() {
               >
                 {done ? '✓' : i + 1}
               </div>
-              <div className={`text-sm truncate ${active ? 'font-medium text-fg' : 'text-fg-muted'}`}>{label}</div>
+              <div className={`text-xs sm:text-sm truncate ${active ? 'font-medium text-fg' : 'text-fg-muted hidden sm:block'}`}>{label}</div>
               {i < STEPS.length - 1 && <div className="flex-1 h-px bg-border" />}
             </div>
           );
@@ -145,7 +145,7 @@ export default function NewEventForm() {
 
       {/* Step 0: Basics */}
       {step === 0 && (
-        <div className="space-y-5">
+        <div className="space-y-4 sm:space-y-5">
           <div>
             <label className="block text-sm text-fg-muted mb-1.5">What are you planning?</label>
             <div className="flex gap-2 items-center">
@@ -198,7 +198,7 @@ export default function NewEventForm() {
 
       {/* Step 1: Timing */}
       {step === 1 && (
-        <div className="space-y-5">
+        <div className="space-y-4 sm:space-y-5">
           <div>
             <label className="block text-sm text-fg-muted mb-2">What kind of event is this?</label>
             <div className="space-y-2">
@@ -331,7 +331,7 @@ export default function NewEventForm() {
 
       {/* Step 2: Guests */}
       {step === 2 && (
-        <div className="space-y-5">
+        <div className="space-y-4 sm:space-y-5">
           <div>
             <label className="block text-sm text-fg-muted mb-1.5">Do you know how many people?</label>
             <input
