@@ -4,6 +4,7 @@ import { generateCandidates, describeCandidate } from '@/lib/candidates';
 import { scoreCandidates } from '@/lib/scoring';
 import CopyButton from '@/components/CopyButton';
 import EventIcon from '@/components/EventIcon';
+import DeleteEventButton from '@/components/DeleteEventButton';
 import type { EventRow, SpecialBlockRow, ResponseRow, ResponsePickRow } from '@/types';
 
 export default async function AdminPage({
@@ -214,6 +215,10 @@ export default async function AdminPage({
             <Pill key={`p${i}`}>waiting…</Pill>
           ))}
         </div>
+      </section>
+
+      <section className="pt-4 border-t border-border">
+        <DeleteEventButton adminCode={event.admin_code} />
       </section>
     </div>
   );

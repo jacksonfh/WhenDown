@@ -13,6 +13,36 @@ export async function signOut() {
   redirect('/');
 }
 
+export async function deleteEvent(formData: FormData) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/auth/login');
+
+  const adminCode = formData.get('adminCode')?.toString();
+  if (!adminCode) return { error: 'Missing admin code' };
+
+  // Look up the event by admin code AND verify ownership before deleting.
+  // RLS would also enforce this, but belt-and-suspenders.
+  const { data: event } = await supabase
+    .from('events')
+    .select('id, creator_user_id')
+    .eq('admin_code', adminCode)
+    .single();
+
+  if (!event) return { error: 'Event not found' };
+  if (event.creator_user_id !== user.id) return { error: 'Not your event' };
+
+  const { error } = await supabase
+    .from('events')
+    .delete()
+    .eq('id', event.id);
+
+  if (error) return { error: error.message };
+
+  revalidatePath('/');
+  redirect('/');
+}
+
 export async function createEvent(formData: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();

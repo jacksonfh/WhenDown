@@ -216,8 +216,24 @@ export default function RespondentFlow({
       )}
 
       <div className="flex items-center justify-between gap-3 pt-2">
-        <div className="text-xs text-fg-muted">
-          {reviewed} of {candidates.length} reviewed · {yesCount} available
+        <div className="text-xs text-fg-muted flex items-center gap-2 min-w-0">
+          <span className="truncate">
+            {reviewed} of {candidates.length} reviewed · {yesCount} available
+          </span>
+          {mode === 'swipe' && cardIdx > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const prevCard = candidates[cardIdx - 1];
+                if (!prevCard) return;
+                const next = { ...decisions };
+                delete next[prevCard.id];
+                setDecisions(next);
+                setCardIdx(cardIdx - 1);
+              }}
+              className="text-accent-fg hover:underline whitespace-nowrap"
+            >Undo</button>
+          )}
         </div>
         <button
           disabled={yesCount === 0}
@@ -227,8 +243,8 @@ export default function RespondentFlow({
             setFavoriteId(null);
             setStage('rank');
           }}
-          className="px-3 py-1.5 rounded-md bg-fg text-bg text-sm font-medium disabled:opacity-50"
-        >Next: rank picks →</button>
+          className="px-3 py-1.5 rounded-md bg-fg text-bg text-sm font-medium disabled:opacity-50 shrink-0"
+        >Next →</button>
       </div>
     </div>
   );
