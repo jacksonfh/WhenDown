@@ -3,6 +3,8 @@
 import { useState, useTransition } from 'react';
 import { createEvent } from '@/app/actions';
 import { DAY_LABELS } from '@/types';
+import { getUSHolidaysInRange } from '@/lib/holidays';
+import { parseDate } from '@/lib/candidates';
 import CalendarPreview from './CalendarPreview';
 import IconPicker from './IconPicker';
 import EventIcon from './EventIcon';
@@ -51,6 +53,37 @@ export default function NewEventForm() {
     setEventLengthMax(v);
   }
 
+  // --- Presets ---
+  function applyWeekendPreset() {
+    setAllowedStartDays([5, 6]);
+    setEventLength(2);
+    setEventLengthMax(3);
+  }
+  function applyWeekendPlusHolidaysPreset() {
+    applyWeekendPreset();
+    addHolidaysInRange();
+  }
+  function applySingleDayPreset() {
+    setEventLength(1);
+    setEventLengthMax(1);
+    // Leave allowedStartDays alone — user picks which day of week they want.
+  }
+
+  function addHolidaysInRange() {
+    const rangeStart = parseDate(startDate);
+    const rangeEnd = parseDate(endDate);
+    const holidays = getUSHolidaysInRange(rangeStart, rangeEnd);
+    // Dedupe against existing blocks by startDate
+    const existingStarts = new Set(specialBlocks.map(sb => sb.startDate));
+    const additions = holidays
+      .filter(h => !existingStarts.has(h.startDate))
+      .map(h => ({ startDate: h.startDate, length: h.length, label: h.name }));
+    if (additions.length > 0) {
+      setSpecialBlocks([...specialBlocks, ...additions]);
+      setShowSpecial(true); // reveal the section so the user sees what landed
+    }
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
@@ -96,6 +129,28 @@ export default function NewEventForm() {
           <label className="block text-sm text-fg-muted mb-1.5">To</label>
           <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className="w-full" required />
         </div>
+      </div>
+
+      {/* Presets */}
+      <div>
+        <div className="text-xs uppercase tracking-wider text-fg-muted mb-2">Quick start</div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={applyWeekendPreset}
+            className="px-3 py-1.5 rounded-full border border-border text-sm hover:bg-bg-subtle">
+            Weekend
+          </button>
+          <button type="button" onClick={applyWeekendPlusHolidaysPreset}
+            className="px-3 py-1.5 rounded-full border border-border text-sm hover:bg-bg-subtle">
+            Weekend + US holidays
+          </button>
+          <button type="button" onClick={applySingleDayPreset}
+            className="px-3 py-1.5 rounded-full border border-border text-sm hover:bg-bg-subtle">
+            Single day
+          </button>
+        </div>
+        <p className="text-xs text-fg-subtle mt-2">
+          Shortcuts that fill in the fields below. You can still edit anything after.
+        </p>
       </div>
 
       <div>
@@ -217,8 +272,12 @@ export default function NewEventForm() {
                   className="px-2 py-1 text-sm text-fg-muted hover:text-danger-fg">✕</button>
               </div>
             ))}
-            <button type="button" onClick={addSpecial}
-              className="text-sm text-accent-fg hover:underline">+ Add special date</button>
+            <div className="flex gap-3 flex-wrap">
+              <button type="button" onClick={addSpecial}
+                className="text-sm text-accent-fg hover:underline">+ Add a date</button>
+              <button type="button" onClick={addHolidaysInRange}
+                className="text-sm text-accent-fg hover:underline">+ Add US holidays in range</button>
+            </div>
           </div>
         )}
       </div>
