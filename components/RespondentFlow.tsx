@@ -1,10 +1,11 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { generateCandidates, fmtRange, describeCandidate } from '@/lib/candidates';
+import { generateCandidates, describeCandidate } from '@/lib/candidates';
 import { submitResponse } from '@/app/actions';
 import CalendarPreview from './CalendarPreview';
 import EventIcon from './EventIcon';
+import MiniMonth from './MiniMonth';
 import type { EventRow, SpecialBlockRow, Candidate } from '@/types';
 
 type Stage = 'name' | 'pick' | 'rank' | 'done';
@@ -197,32 +198,33 @@ function SwipeDeck({
 
   return (
     <div className="space-y-3">
-      <div className="relative h-56">
+      <div className="relative h-80">
         {[...remaining].reverse().map((c, i) => {
           const depth = remaining.length - 1 - i;
           const isTop = depth === 0;
+          const d = describeCandidate(c);
           return (
             <div
               key={c.id}
-              className="absolute inset-0 bg-bg border border-border rounded-lg p-6 flex flex-col justify-center items-center"
+              className="absolute inset-0 bg-bg border border-border rounded-lg p-5 flex flex-col items-center justify-between"
               style={{
                 transform: `translateY(${depth * 6}px) scale(${1 - depth * 0.03})`,
                 zIndex: isTop ? 3 : 3 - depth,
                 opacity: isTop ? 1 : 0.5,
               }}
             >
-              {c.isSpecial && c.label && (
-                <span className="text-xs text-fg-subtle mb-2">{c.label}</span>
-              )}
-              {(() => {
-                const d = describeCandidate(c);
-                return (
-                  <>
-                    <div className="text-xs text-fg-muted mb-2">{d.secondary}</div>
-                    <div className="text-lg font-medium text-center">{d.primary}</div>
-                  </>
-                );
-              })()}
+              <div className="flex flex-col items-center">
+                {c.isSpecial && c.label && (
+                  <span className="text-xs text-fg-subtle mb-1">{c.label}</span>
+                )}
+                <div className="text-xs text-fg-muted mb-1">{d.secondary}</div>
+                <div className="text-lg font-medium text-center">{d.primary}</div>
+              </div>
+              <MiniMonth
+                month={c.start}
+                highlightStart={c.start}
+                highlightLength={c.length}
+              />
             </div>
           );
         })}

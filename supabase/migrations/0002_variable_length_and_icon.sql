@@ -1,22 +1,29 @@
 -- Adds variable trip length (min/max) and event icon/color.
--- Run this after 0001_init.sql in the Supabase SQL editor.
+-- Safe to re-run — uses IF NOT EXISTS and DO blocks to skip already-applied parts.
 
--- event_length_max: the maximum length, defaults to event_length (so existing rows are unchanged in behavior).
 alter table events
-  add column event_length_max smallint;
+  add column if not exists event_length_max smallint;
 
 update events set event_length_max = event_length where event_length_max is null;
 
-alter table events
-  alter column event_length_max set not null,
-  add constraint event_length_max_range check (event_length_max between 1 and 30),
-  add constraint event_length_max_gte_min check (event_length_max >= event_length);
+do $$ begin
+  alter table events alter column event_length_max set not null;
+exception when others then null;
+end $$;
 
--- Rename event_length to event_length_min semantically (keep the column name for backward compat;
--- we treat it as the min length going forward). If you want to rename, uncomment:
--- alter table events rename column event_length to event_length_min;
+do $$ begin
+  alter table events add constraint event_length_max_range
+    check (event_length_max between 1 and 30);
+exception when duplicate_object then null;
+end $$;
+
+do $$ begin
+  alter table events add constraint event_length_max_gte_min
+    check (event_length_max >= event_length);
+exception when duplicate_object then null;
+end $$;
 
 -- Icon: lucide-react icon name (e.g. 'mountain', 'dices'). Null = no icon.
 alter table events
-  add column icon_name text,
-  add column icon_color text;  -- hex string e.g. '#EF4444'
+  add column if not exists icon_name text,
+  add column if not exists icon_color text;  -- hex string e.g. '#EF4444'
