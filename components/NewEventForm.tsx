@@ -10,40 +10,59 @@ import IconPicker from './IconPicker';
 import EventIcon from './EventIcon';
 
 type SpecialBlock = { startDate: string; length: number; label: string };
+type Mode = 'weekend' | 'single-day' | 'custom';
+
+const STEPS = ['Basics', 'Timing', 'Guests'] as const;
 
 export default function NewEventForm() {
-  const [title, setTitle] = useState('');
   const today = new Date().toISOString().slice(0, 10);
-  const [startDate, setStartDate] = useState(today);
-  const [endDate, setEndDate] = useState(() => {
+  const defaultEnd = (() => {
     const d = new Date();
     d.setMonth(d.getMonth() + 2);
     return d.toISOString().slice(0, 10);
-  });
-  const [allowedStartDays, setAllowedStartDays] = useState<number[]>([5, 6]);
-  const [eventLength, setEventLength] = useState(2);
-  const [eventLengthMax, setEventLengthMax] = useState(2);
-  const [groupSize, setGroupSize] = useState<string>('');  // empty string = unset
-  const [requireAllAttendees, setRequireAllAttendees] = useState(false);
+  })();
+
+  const [step, setStep] = useState(0);  // 0 | 1 | 2
+
+  // Basics
+  const [title, setTitle] = useState('');
   const [iconName, setIconName] = useState<string | null>(null);
   const [iconColor, setIconColor] = useState<string | null>(null);
-  const [specialBlocks, setSpecialBlocks] = useState<SpecialBlock[]>([]);
-  const [showSpecial, setShowSpecial] = useState(false);
+  const [startDate, setStartDate] = useState(today);
+  const [endDate, setEndDate] = useState(defaultEnd);
+
+  // Timing
+  const [mode, setMode] = useState<Mode>('weekend');
+  const [allowedStartDays, setAllowedStartDays] = useState<number[]>([5, 6]);
+  const [eventLength, setEventLength] = useState(2);
+  const [eventLengthMax, setEventLengthMax] = useState(3);
+  const [addHolidays, setAddHolidays] = useState(false);
+  const [specialBlocks] = useState<SpecialBlock[]>([]);
+
+  // Guests
+  const [groupSize, setGroupSize] = useState<string>('');
+  const [requireAllAttendees, setRequireAllAttendees] = useState(false);
+
   const [showIcon, setShowIcon] = useState(false);
   const [error, setError] = useState('');
   const [pending, startTransition] = useTransition();
 
+  function selectMode(m: Mode) {
+    setMode(m);
+    if (m === 'weekend') {
+      setAllowedStartDays([5, 6]);
+      setEventLength(2);
+      setEventLengthMax(3);
+    } else if (m === 'single-day') {
+      setEventLength(1);
+      setEventLengthMax(1);
+    }
+    // 'custom' keeps whatever's there
+  }
+
   function toggleDay(d: number) {
     setAllowedStartDays(prev => prev.includes(d) ? prev.filter(x => x !== d) : [...prev, d]);
   }
-
-  function addSpecial() {
-    const next = new Date();
-    next.setMonth(next.getMonth() + 1);
-    setSpecialBlocks([...specialBlocks, { startDate: next.toISOString().slice(0, 10), length: 3, label: '' }]);
-  }
-
-  // Keep max >= min when min changes
   function setMin(n: number) {
     const v = Math.max(1, n || 1);
     setEventLength(v);
@@ -54,41 +73,28 @@ export default function NewEventForm() {
     setEventLengthMax(v);
   }
 
-  // --- Presets ---
-  function applyWeekendPreset() {
-    setAllowedStartDays([5, 6]);
-    setEventLength(2);
-    setEventLengthMax(3);
-  }
-  function applyWeekendPlusHolidaysPreset() {
-    applyWeekendPreset();
-    addHolidaysInRange();
-  }
-  function applySingleDayPreset() {
-    setEventLength(1);
-    setEventLengthMax(1);
-    // Leave allowedStartDays alone — user picks which day of week they want.
-  }
-
-  function addHolidaysInRange() {
-    const rangeStart = parseDate(startDate);
-    const rangeEnd = parseDate(endDate);
-    const holidays = getUSHolidaysInRange(rangeStart, rangeEnd);
-    // Dedupe against existing blocks by startDate
-    const existingStarts = new Set(specialBlocks.map(sb => sb.startDate));
-    const additions = holidays
-      .filter(h => !existingStarts.has(h.startDate))
+  // Effective specials = user-added + auto-holidays (deduped by startDate)
+  const effectiveSpecialBlocks: SpecialBlock[] = (() => {
+    if (!addHolidays) return specialBlocks;
+    const existing = new Set(specialBlocks.map(sb => sb.startDate));
+    const holidays = getUSHolidaysInRange(parseDate(startDate), parseDate(endDate))
+      .filter(h => !existing.has(h.startDate))
       .map(h => ({ startDate: h.startDate, length: h.length, label: h.name }));
-    if (additions.length > 0) {
-      setSpecialBlocks([...specialBlocks, ...additions]);
-      setShowSpecial(true); // reveal the section so the user sees what landed
+    return [...specialBlocks, ...holidays];
+  })();
+  const holidayCount = effectiveSpecialBlocks.length - specialBlocks.length;
+
+  function canAdvance(from: number): boolean {
+    if (from === 0) return title.trim().length > 0 && endDate >= startDate;
+    if (from === 1) {
+      if (mode === 'weekend') return true;
+      return allowedStartDays.length > 0 && eventLength >= 1 && eventLengthMax >= eventLength;
     }
+    return true;
   }
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
+  async function submit() {
     setError('');
-
     const fd = new FormData();
     fd.set('title', title);
     fd.set('startDate', startDate);
@@ -100,7 +106,7 @@ export default function NewEventForm() {
     if (requireAllAttendees) fd.set('requireAllAttendees', '1');
     if (iconName) fd.set('iconName', iconName);
     if (iconColor) fd.set('iconColor', iconColor);
-    fd.set('specialBlocks', JSON.stringify(specialBlocks));
+    fd.set('specialBlocks', JSON.stringify(effectiveSpecialBlocks));
 
     startTransition(async () => {
       const res = await createEvent(fd);
@@ -109,220 +115,313 @@ export default function NewEventForm() {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-5">
-      <div>
-        <label className="block text-sm text-fg-muted mb-1.5">Event title</label>
-        <div className="flex gap-2 items-center">
-          {iconName && (
-            <div className="w-10 h-10 rounded-md border border-border flex items-center justify-center shrink-0">
-              <EventIcon name={iconName} color={iconColor} size={20} />
-            </div>
-          )}
-          <input value={title} onChange={e => setTitle(e.target.value)} className="flex-1" placeholder="Bachelor weekend at the beach" required />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className="block text-sm text-fg-muted mb-1.5">From</label>
-          <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="w-full" required />
-        </div>
-        <div>
-          <label className="block text-sm text-fg-muted mb-1.5">To</label>
-          <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className="w-full" required />
-        </div>
-      </div>
-
-      {/* Presets */}
-      <div>
-        <div className="text-xs uppercase tracking-wider text-fg-muted mb-2">Quick start</div>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={applyWeekendPreset}
-            className="px-3 py-1.5 rounded-full border border-border text-sm hover:bg-bg-subtle">
-            Weekend
-          </button>
-          <button type="button" onClick={applyWeekendPlusHolidaysPreset}
-            className="px-3 py-1.5 rounded-full border border-border text-sm hover:bg-bg-subtle">
-            Weekend + US holidays
-          </button>
-          <button type="button" onClick={applySingleDayPreset}
-            className="px-3 py-1.5 rounded-full border border-border text-sm hover:bg-bg-subtle">
-            Single day
-          </button>
-        </div>
-        <p className="text-xs text-fg-subtle mt-2">
-          Shortcuts that fill in the fields below. You can still edit anything after.
-        </p>
-      </div>
-
-      <div>
-        <label className="block text-sm text-fg-muted mb-1">Allowed start days</label>
-        <div className="text-xs text-fg-subtle mb-2">
-          Which day can the event start on?
-        </div>
-        <div className="flex gap-1.5">
-          {DAY_LABELS.map((label, idx) => {
-            const active = allowedStartDays.includes(idx);
-            return (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => toggleDay(idx)}
-                className={`flex-1 py-2 text-xs font-medium rounded-md border transition ${
-                  active
-                    ? 'bg-fg text-bg border-fg'
-                    : 'bg-bg text-fg-muted border-border hover:border-fg-subtle hover:text-fg'
+    <div className="space-y-6">
+      {/* Progress */}
+      <div className="flex items-center gap-2">
+        {STEPS.map((label, i) => {
+          const active = i === step;
+          const done = i < step;
+          return (
+            <div key={label} className="flex items-center gap-2 flex-1 min-w-0">
+              <div
+                className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-medium shrink-0 ${
+                  done ? 'bg-fg text-bg' :
+                  active ? 'bg-accent text-white' :
+                  'bg-bg-muted text-fg-subtle'
                 }`}
               >
-                {label}
-              </button>
-            );
-          })}
-        </div>
+                {done ? '✓' : i + 1}
+              </div>
+              <div className={`text-sm truncate ${active ? 'font-medium text-fg' : 'text-fg-muted'}`}>{label}</div>
+              {i < STEPS.length - 1 && <div className="flex-1 h-px bg-border" />}
+            </div>
+          );
+        })}
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
-        <div>
-          <label className="block text-sm text-fg-muted mb-1.5">Min length (days)</label>
-          <input type="number" min={1} max={30} value={eventLength}
-            onChange={e => setMin(Number(e.target.value))} className="w-full" />
+      {/* Step 0: Basics */}
+      {step === 0 && (
+        <div className="space-y-5">
+          <div>
+            <label className="block text-sm text-fg-muted mb-1.5">What are you planning?</label>
+            <div className="flex gap-2 items-center">
+              {iconName && (
+                <div className="w-10 h-10 rounded-md border border-border flex items-center justify-center shrink-0">
+                  <EventIcon name={iconName} color={iconColor} size={20} />
+                </div>
+              )}
+              <input
+                autoFocus
+                value={title}
+                onChange={e => setTitle(e.target.value)}
+                className="flex-1"
+                placeholder="Bachelor weekend at the beach"
+              />
+            </div>
+          </div>
+
+          <div className="border border-border rounded-md">
+            <button type="button" onClick={() => setShowIcon(!showIcon)}
+              className="w-full flex items-center justify-between p-3 text-left">
+              <span className="flex items-center gap-2">
+                <span className={`text-fg-subtle transition-transform ${showIcon ? 'rotate-90' : ''}`}>›</span>
+                <span className="text-sm font-medium">Pick an icon</span>
+                <span className="text-xs text-fg-subtle">Optional</span>
+              </span>
+            </button>
+            {showIcon && (
+              <div className="p-3 pt-0">
+                <IconPicker iconName={iconName} iconColor={iconColor} onChange={(n, c) => { setIconName(n); setIconColor(c); }} />
+              </div>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-sm text-fg-muted mb-1.5">When&apos;s your scheduling window?</label>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <div className="text-xs text-fg-subtle mb-1">From</div>
+                <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="w-full" />
+              </div>
+              <div>
+                <div className="text-xs text-fg-subtle mb-1">To</div>
+                <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className="w-full" />
+              </div>
+            </div>
+          </div>
         </div>
-        <div>
-          <label className="block text-sm text-fg-muted mb-1.5">Max length (days)</label>
-          <input type="number" min={eventLength} max={30} value={eventLengthMax}
-            onChange={e => setMax(Number(e.target.value))} className="w-full" />
-        </div>
-        <div>
-          <label className="block text-sm text-fg-muted mb-1.5">Expected attendees</label>
-          <input type="number" min={2} max={50} value={groupSize}
-            placeholder="Optional"
-            onChange={e => setGroupSize(e.target.value)} className="w-full" />
-        </div>
-      </div>
-      {eventLengthMax > eventLength && (
-        <p className="text-xs text-fg-subtle -mt-3">
-          Flexible length: each start date shows as a single option labeled &quot;{eventLength}–{eventLengthMax} day trip&quot;. The group can decide the actual length later.
-        </p>
       )}
 
-      {/* Attendance mode */}
-      <div className="border border-border rounded-md p-3">
-        <label className="flex items-start gap-3 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={requireAllAttendees}
-            onChange={e => setRequireAllAttendees(e.target.checked)}
-            className="mt-1 shrink-0"
-            style={{ width: 16, height: 16 }}
-          />
-          <div className="flex-1">
-            <div className="text-sm font-medium">Everyone needs to be there</div>
-            <p className="text-xs text-fg-subtle mt-1">
-              A date drops out of everyone&apos;s options as soon as one person marks it a hard no. Good for small trips where the whole group has to make it.
+      {/* Step 1: Timing */}
+      {step === 1 && (
+        <div className="space-y-5">
+          <div>
+            <label className="block text-sm text-fg-muted mb-2">What kind of event is this?</label>
+            <div className="space-y-2">
+              <ModeCard
+                selected={mode === 'weekend'}
+                onClick={() => selectMode('weekend')}
+                title="Weekend"
+                subtitle="Fri or Sat start, 2–3 days"
+              />
+              <ModeCard
+                selected={mode === 'single-day'}
+                onClick={() => selectMode('single-day')}
+                title="Single day"
+                subtitle="One day — you pick which days of the week work"
+              />
+              <ModeCard
+                selected={mode === 'custom'}
+                onClick={() => selectMode('custom')}
+                title="Multi-day custom"
+                subtitle="Pick allowed start days and length range"
+              />
+            </div>
+          </div>
+
+          {mode === 'single-day' && (
+            <div>
+              <label className="block text-sm text-fg-muted mb-2">Which days of the week work?</label>
+              <div className="flex gap-1.5">
+                {DAY_LABELS.map((label, idx) => {
+                  const active = allowedStartDays.includes(idx);
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => toggleDay(idx)}
+                      className={`flex-1 py-2 text-xs font-medium rounded-md border transition ${
+                        active ? 'bg-fg text-bg border-fg' : 'bg-bg text-fg-muted border-border hover:border-fg-subtle hover:text-fg'
+                      }`}
+                    >{label}</button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {mode === 'custom' && (
+            <>
+              <div>
+                <label className="block text-sm text-fg-muted mb-2">Allowed start days</label>
+                <div className="flex gap-1.5">
+                  {DAY_LABELS.map((label, idx) => {
+                    const active = allowedStartDays.includes(idx);
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => toggleDay(idx)}
+                        className={`flex-1 py-2 text-xs font-medium rounded-md border transition ${
+                          active ? 'bg-fg text-bg border-fg' : 'bg-bg text-fg-muted border-border hover:border-fg-subtle hover:text-fg'
+                        }`}
+                      >{label}</button>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm text-fg-muted mb-1.5">Min length (days)</label>
+                  <input type="number" min={1} max={30} value={eventLength}
+                    onChange={e => setMin(Number(e.target.value))} className="w-full" />
+                </div>
+                <div>
+                  <label className="block text-sm text-fg-muted mb-1.5">Max length (days)</label>
+                  <input type="number" min={eventLength} max={30} value={eventLengthMax}
+                    onChange={e => setMax(Number(e.target.value))} className="w-full" />
+                </div>
+              </div>
+              {eventLengthMax > eventLength && (
+                <p className="text-xs text-fg-subtle">
+                  Each start date is one option labeled &quot;{eventLength}–{eventLengthMax} day trip&quot;.
+                </p>
+              )}
+            </>
+          )}
+
+          {mode !== 'single-day' && (
+            <div className="border border-border rounded-md p-3">
+              <label className="flex items-start gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={addHolidays}
+                  onChange={e => setAddHolidays(e.target.checked)}
+                  className="mt-1 shrink-0"
+                  style={{ width: 16, height: 16 }}
+                />
+                <div className="flex-1">
+                  <div className="text-sm font-medium">Also include US holiday weekends</div>
+                  <p className="text-xs text-fg-subtle mt-1">
+                    Adds Memorial Day, Labor Day, Thanksgiving, etc. in your date range as extra options.
+                  </p>
+                  {addHolidays && holidayCount > 0 && (
+                    <p className="text-xs text-accent-fg mt-2">
+                      {holidayCount} holiday {holidayCount === 1 ? 'weekend' : 'weekends'} in range
+                    </p>
+                  )}
+                </div>
+              </label>
+            </div>
+          )}
+
+          <div>
+            <div className="text-xs uppercase tracking-wider text-fg-muted mb-2">Preview</div>
+            <CalendarPreview
+              startDate={startDate}
+              endDate={endDate}
+              allowedStartDays={allowedStartDays}
+              eventLength={eventLength}
+              eventLengthMax={eventLengthMax}
+              specialBlocks={effectiveSpecialBlocks}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Step 2: Guests */}
+      {step === 2 && (
+        <div className="space-y-5">
+          <div>
+            <label className="block text-sm text-fg-muted mb-1.5">Do you know how many people?</label>
+            <input
+              type="number"
+              min={2} max={50}
+              value={groupSize}
+              placeholder="Optional — leave blank if unsure"
+              onChange={e => setGroupSize(e.target.value)}
+              className="w-full"
+            />
+            <p className="text-xs text-fg-subtle mt-1.5">
+              A rough estimate is fine. More people can still respond.
             </p>
           </div>
-        </label>
-      </div>
 
-      {/* Icon */}
-      <div className="border border-border rounded-md">
-        <button type="button" onClick={() => setShowIcon(!showIcon)}
-          className="w-full flex items-center justify-between p-3 text-left">
-          <span className="flex items-center gap-2">
-            <span className={`text-fg-subtle transition-transform ${showIcon ? 'rotate-90' : ''}`}>›</span>
-            <span className="text-sm font-medium">Icon</span>
-            <span className="text-xs text-fg-subtle">
-              {iconName ? (
-                <span className="inline-flex items-center gap-1.5">
-                  <EventIcon name={iconName} color={iconColor} size={14} />
-                  {iconName}
-                </span>
-              ) : 'Optional'}
-            </span>
-          </span>
-        </button>
-        {showIcon && (
-          <div className="p-3 pt-0">
-            <IconPicker iconName={iconName} iconColor={iconColor} onChange={(n, c) => { setIconName(n); setIconColor(c); }} />
-          </div>
-        )}
-      </div>
-
-      {/* Special dates */}
-      <div className="border border-border rounded-md">
-        <button
-          type="button"
-          onClick={() => setShowSpecial(!showSpecial)}
-          className="w-full flex items-center justify-between p-3 text-left"
-        >
-          <span className="flex items-center gap-2">
-            <span className={`text-fg-subtle transition-transform ${showSpecial ? 'rotate-90' : ''}`}>›</span>
-            <span className="text-sm font-medium">Add one-off date options</span>
-            <span className="text-xs text-fg-subtle">
-              {specialBlocks.length > 0 ? `${specialBlocks.length} added` : 'Optional'}
-            </span>
-          </span>
-        </button>
-        {showSpecial && (
-          <div className="p-3 pt-0 space-y-3">
-            <div className="bg-bg-subtle rounded-md p-3 space-y-2">
-              <p className="text-xs text-fg-muted font-medium">What is this for?</p>
-              <p className="text-xs text-fg-subtle">
-                Add specific dates that don&apos;t fit the rules above. Common uses:
-              </p>
-              <ul className="text-xs text-fg-subtle list-disc list-inside space-y-1 ml-1">
-                <li>A holiday weekend that can be longer than normal (3-day Memorial Day weekend when your usual trip is 2 days)</li>
-                <li>A specific week you&apos;re off work</li>
-                <li>Any other one-off date you want the group to consider</li>
-              </ul>
-              <p className="text-xs text-fg-subtle">
-                Each entry shows up as an extra option alongside the regular dates.
-              </p>
-            </div>
-            {specialBlocks.map((sb, idx) => (
-              <div key={idx} className="flex gap-2 items-center bg-bg-subtle rounded-md p-2">
-                <input type="date" value={sb.startDate}
-                  onChange={e => { const next = [...specialBlocks]; next[idx].startDate = e.target.value; setSpecialBlocks(next); }} />
-                <input type="number" min={1} max={14} value={sb.length} className="w-16"
-                  onChange={e => { const next = [...specialBlocks]; next[idx].length = Number(e.target.value) || 1; setSpecialBlocks(next); }} />
-                <span className="text-xs text-fg-subtle">days</span>
-                <input value={sb.label} placeholder="Label" className="flex-1"
-                  onChange={e => { const next = [...specialBlocks]; next[idx].label = e.target.value; setSpecialBlocks(next); }} />
-                <button type="button"
-                  onClick={() => setSpecialBlocks(specialBlocks.filter((_, i) => i !== idx))}
-                  className="px-2 py-1 text-sm text-fg-muted hover:text-danger-fg">✕</button>
+          <div className="border border-border rounded-md p-3">
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={requireAllAttendees}
+                onChange={e => setRequireAllAttendees(e.target.checked)}
+                className="mt-1 shrink-0"
+                style={{ width: 16, height: 16 }}
+              />
+              <div className="flex-1">
+                <div className="text-sm font-medium">Everyone needs to be there</div>
+                <p className="text-xs text-fg-subtle mt-1">
+                  A date drops out of everyone&apos;s options as soon as one person marks it a hard no. Good for small trips where the whole group has to make it.
+                </p>
               </div>
-            ))}
-            <div className="flex gap-3 flex-wrap">
-              <button type="button" onClick={addSpecial}
-                className="text-sm text-accent-fg hover:underline">+ Add a date</button>
-              <button type="button" onClick={addHolidaysInRange}
-                className="text-sm text-accent-fg hover:underline">+ Add US holidays in range</button>
-            </div>
+            </label>
           </div>
-        )}
-      </div>
 
-      <div>
-        <div className="text-xs uppercase tracking-wider text-fg-muted mb-2">Preview</div>
-        <CalendarPreview
-          startDate={startDate}
-          endDate={endDate}
-          allowedStartDays={allowedStartDays}
-          eventLength={eventLength}
-          eventLengthMax={eventLengthMax}
-          specialBlocks={specialBlocks}
-        />
-      </div>
+          <div className="rounded-md bg-bg-subtle p-3 text-sm text-fg-muted">
+            <p className="font-medium text-fg mb-1">What happens next</p>
+            <p className="text-xs">
+              After you create the event, you&apos;ll get a share link for the group. You can also take the first pass yourself to rule out dates that don&apos;t work for you — it&apos;s optional but gets things moving.
+            </p>
+          </div>
+        </div>
+      )}
 
       {error && <div className="text-sm text-danger-fg">{error}</div>}
 
-      <div className="flex gap-2">
-        <button type="submit" disabled={pending}
-          className="px-4 py-2 rounded-md bg-fg text-bg text-sm font-medium disabled:opacity-50">
-          {pending ? 'Creating…' : 'Create event'}
-        </button>
+      {/* Nav */}
+      <div className="flex gap-2 pt-4 border-t border-border">
+        {step > 0 && (
+          <button type="button" onClick={() => setStep(step - 1)}
+            className="px-3 py-2 rounded-md border border-border text-sm">
+            Back
+          </button>
+        )}
+        <div className="flex-1" />
+        {step < 2 ? (
+          <button
+            type="button"
+            onClick={() => setStep(step + 1)}
+            disabled={!canAdvance(step)}
+            className="px-4 py-2 rounded-md bg-fg text-bg text-sm font-medium disabled:opacity-50"
+          >Next →</button>
+        ) : (
+          <button
+            type="button"
+            onClick={submit}
+            disabled={pending}
+            className="px-4 py-2 rounded-md bg-fg text-bg text-sm font-medium disabled:opacity-50"
+          >{pending ? 'Creating…' : 'Create event'}</button>
+        )}
       </div>
-    </form>
+    </div>
+  );
+}
+
+function ModeCard({ selected, onClick, title, subtitle }: {
+  selected: boolean;
+  onClick: () => void;
+  title: string;
+  subtitle: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`w-full text-left rounded-md border p-3 transition ${
+        selected
+          ? 'border-accent bg-accent-bg'
+          : 'border-border bg-bg hover:border-fg-subtle'
+      }`}
+    >
+      <div className="flex items-start gap-3">
+        <div className={`w-4 h-4 rounded-full border-2 mt-0.5 shrink-0 flex items-center justify-center ${
+          selected ? 'border-accent' : 'border-border'
+        }`}>
+          {selected && <div className="w-2 h-2 bg-accent rounded-full" />}
+        </div>
+        <div className="flex-1">
+          <div className={`text-sm font-medium ${selected ? 'text-accent-fg' : 'text-fg'}`}>{title}</div>
+          <div className={`text-xs mt-0.5 ${selected ? 'text-accent-fg' : 'text-fg-subtle'}`}>{subtitle}</div>
+        </div>
+      </div>
+    </button>
   );
 }

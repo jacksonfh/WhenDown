@@ -109,6 +109,16 @@ export default async function AdminPage({
         <CopyButton text={shareUrl} />
       </div>
 
+      <a
+        href={`/e/${event.share_code}`}
+        className="block rounded-md border border-accent bg-accent-bg p-3 text-sm text-accent-fg hover:bg-accent-bg/80"
+      >
+        <div className="font-medium">Take your first pass →</div>
+        <div className="text-xs mt-0.5 opacity-80">
+          Mark dates that don&apos;t work for you before the group weighs in.
+        </div>
+      </a>
+
       {ranked.length === 0 ? (
         <div className="text-center py-10 text-fg-muted">No candidate dates match the criteria.</div>
       ) : (
