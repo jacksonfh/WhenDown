@@ -12,10 +12,35 @@ type Stage = 'name' | 'pick' | 'rank' | 'done';
 type Mode = 'swipe' | 'calendar';
 type Decision = 'yes' | 'no';
 
-type Props = { event: EventRow; specials: SpecialBlockRow[]; shareCode: string };
+type Props = {
+  event: EventRow;
+  specials: SpecialBlockRow[];
+  shareCode: string;
+  priorResponseCount?: number;
+  priorResponders?: string[];
+  hardNosByCandidate?: Record<string, string[]>;  // candidateId -> names who hard-no'd
+};
 
-export default function RespondentFlow({ event, specials, shareCode }: Props) {
-  const candidates = generateCandidates(event, specials);
+export default function RespondentFlow({
+  event,
+  specials,
+  shareCode,
+  priorResponseCount = 0,
+  priorResponders = [],
+  hardNosByCandidate = {},
+}: Props) {
+  const allCandidates = generateCandidates(event, specials);
+
+  // If require_all_attendees is on, filter out candidates that have at least one hard-no.
+  const eliminatedIds = new Set(
+    Object.entries(hardNosByCandidate)
+      .filter(([, names]) => names.length > 0)
+      .map(([id]) => id),
+  );
+  const candidates = event.require_all_attendees
+    ? allCandidates.filter(c => !eliminatedIds.has(c.id))
+    : allCandidates;
+  const eliminatedCount = allCandidates.length - candidates.length;
 
   const [stage, setStage] = useState<Stage>('name');
   const [mode, setMode] = useState<Mode>('swipe');
@@ -27,6 +52,19 @@ export default function RespondentFlow({ event, specials, shareCode }: Props) {
   const [favoriteId, setFavoriteId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [pending, startTransition] = useTransition();
+
+  // Edge case: everything got ruled out
+  if (candidates.length === 0 && stage !== 'done') {
+    return (
+      <div className="max-w-sm mx-auto py-8 space-y-3 text-center">
+        <h1 className="text-xl font-medium">{event.title}</h1>
+        <div className="rounded-md bg-bg-subtle p-4 text-sm text-fg-muted space-y-2">
+          <p className="font-medium text-fg">No dates left that work for everyone</p>
+          <p>Every option has been ruled out by at least one prior response. Ask the organizer about adjusting the date range or adding more options.</p>
+        </div>
+      </div>
+    );
+  }
 
   if (stage === 'name') {
     return (
@@ -42,6 +80,21 @@ export default function RespondentFlow({ event, specials, shareCode }: Props) {
             <p className="text-sm text-fg-muted mt-1">Enter your name to start.</p>
           </div>
         </div>
+
+        {priorResponseCount > 0 && (
+          <div className="bg-bg-subtle rounded-md p-3 text-sm text-fg-muted space-y-1">
+            <div>
+              {priorResponseCount === 1
+                ? `${priorResponders[0]} has already responded.`
+                : `${priorResponseCount} people have already responded${priorResponders.length > 0 ? ` (${priorResponders.slice(0, 3).join(', ')}${priorResponders.length > 3 ? ', …' : ''})` : ''}.`}
+            </div>
+            {event.require_all_attendees && eliminatedCount > 0 && (
+              <div className="text-xs text-fg-subtle">
+                {eliminatedCount} {eliminatedCount === 1 ? 'date is' : 'dates are'} already off the table — you&apos;ll see what&apos;s left.
+              </div>
+            )}
+          </div>
+        )}
         <input
           autoFocus
           value={name}

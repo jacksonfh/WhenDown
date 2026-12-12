@@ -24,6 +24,7 @@ export default function NewEventForm() {
   const [eventLength, setEventLength] = useState(2);
   const [eventLengthMax, setEventLengthMax] = useState(2);
   const [groupSize, setGroupSize] = useState<string>('');  // empty string = unset
+  const [requireAllAttendees, setRequireAllAttendees] = useState(false);
   const [iconName, setIconName] = useState<string | null>(null);
   const [iconColor, setIconColor] = useState<string | null>(null);
   const [specialBlocks, setSpecialBlocks] = useState<SpecialBlock[]>([]);
@@ -96,6 +97,7 @@ export default function NewEventForm() {
     fd.set('eventLength', String(eventLength));
     fd.set('eventLengthMax', String(eventLengthMax));
     if (groupSize.trim() !== '') fd.set('groupSize', groupSize);
+    if (requireAllAttendees) fd.set('requireAllAttendees', '1');
     if (iconName) fd.set('iconName', iconName);
     if (iconColor) fd.set('iconColor', iconColor);
     fd.set('specialBlocks', JSON.stringify(specialBlocks));
@@ -202,6 +204,25 @@ export default function NewEventForm() {
           Flexible length: each start date shows as a single option labeled &quot;{eventLength}–{eventLengthMax} day trip&quot;. The group can decide the actual length later.
         </p>
       )}
+
+      {/* Attendance mode */}
+      <div className="border border-border rounded-md p-3">
+        <label className="flex items-start gap-3 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={requireAllAttendees}
+            onChange={e => setRequireAllAttendees(e.target.checked)}
+            className="mt-1 shrink-0"
+            style={{ width: 16, height: 16 }}
+          />
+          <div className="flex-1">
+            <div className="text-sm font-medium">Everyone needs to be there</div>
+            <p className="text-xs text-fg-subtle mt-1">
+              A date drops out of everyone&apos;s options as soon as one person marks it a hard no. Good for small trips where the whole group has to make it.
+            </p>
+          </div>
+        </label>
+      </div>
 
       {/* Icon */}
       <div className="border border-border rounded-md">

@@ -40,6 +40,7 @@ export async function createEvent(formData: FormData) {
     eventLength,
     eventLengthMax,
     groupSize,
+    requireAllAttendees: formData.get('requireAllAttendees') === '1',
     iconName: formData.get('iconName')?.toString() || null,
     iconColor: formData.get('iconColor')?.toString() || null,
     specialBlocks,
@@ -66,6 +67,7 @@ export async function createEvent(formData: FormData) {
       event_length: data.eventLength,
       event_length_max: data.eventLengthMax,
       group_size: data.groupSize ?? null,
+      require_all_attendees: data.requireAllAttendees,
       icon_name: data.iconName ?? null,
       icon_color: data.iconColor ?? null,
     })

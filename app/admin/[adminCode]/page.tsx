@@ -51,7 +51,21 @@ export default async function AdminPage({
     picks: ((picks ?? []) as ResponsePickRow[]).filter(p => p.response_id === r.id),
   })) as (ResponseRow & { picks: ResponsePickRow[] })[];
 
-  const candidates = generateCandidates(event, (specials ?? []) as SpecialBlockRow[]);
+  const allCandidates = generateCandidates(event, (specials ?? []) as SpecialBlockRow[]);
+
+  // When require_all_attendees is on, eliminated candidates don't belong in the
+  // ranking. Track them separately so we can show the creator what got cut.
+  const hardNoIds = new Set<string>();
+  for (const p of (picks ?? []) as ResponsePickRow[]) {
+    if (p.decision === 'no') hardNoIds.add(p.candidate_id);
+  }
+  const candidates = event.require_all_attendees
+    ? allCandidates.filter(c => !hardNoIds.has(c.id))
+    : allCandidates;
+  const eliminatedCandidates = event.require_all_attendees
+    ? allCandidates.filter(c => hardNoIds.has(c.id))
+    : [];
+
   const ranked = scoreCandidates(candidates, responsesWithPicks);
   const top3 = ranked.slice(0, 3);
 
@@ -74,6 +88,9 @@ export default async function AdminPage({
               if (!target || got >= target) return `${got} ${got === 1 ? 'response' : 'responses'}`;
               return `${got} of ~${target} responded`;
             })()}
+            {event.require_all_attendees && (
+              <span className="ml-2 text-xs px-1.5 py-0.5 rounded bg-bg-muted">Everyone must attend</span>
+            )}
           </p>
         </div>
       </div>
@@ -154,6 +171,29 @@ export default async function AdminPage({
             </div>
           </section>
         </>
+      )}
+
+      {eliminatedCandidates.length > 0 && (
+        <section>
+          <div className="text-xs uppercase tracking-wider text-fg-muted mb-2">Ruled out</div>
+          <div className="text-xs text-fg-subtle mb-2">
+            Someone marked these as a hard no. Removed because &quot;everyone needs to be there&quot; is on.
+          </div>
+          <div className="space-y-1.5">
+            {eliminatedCandidates.map(c => {
+              const d = describeCandidate(c);
+              const whoSaidNo = responsesWithPicks
+                .filter(r => r.picks.some(p => p.candidate_id === c.id && p.decision === 'no'))
+                .map(r => r.name);
+              return (
+                <div key={c.id} className="flex items-center gap-2 text-sm text-fg-muted">
+                  <span className="line-through">{d.primary}</span>
+                  <span className="text-xs">— {whoSaidNo.join(', ')}</span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
       )}
 
       <section>

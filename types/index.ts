@@ -30,6 +30,7 @@ export const eventCreateSchema = z.object({
   eventLength: z.number().int().min(1).max(30),
   eventLengthMax: z.number().int().min(1).max(30),
   groupSize: z.number().int().min(2).max(50).nullable().optional(),
+  requireAllAttendees: z.boolean().default(false),
   iconName: z.string().optional().nullable(),
   iconColor: z.string().optional().nullable(),
   specialBlocks: z.array(z.object({
@@ -88,6 +89,7 @@ export type EventRow = {
   event_length: number;         // min length
   event_length_max: number;     // max length (= event_length when fixed)
   group_size: number | null;    // null = creator left it blank
+  require_all_attendees: boolean;
   icon_name: string | null;
   icon_color: string | null;
   closed_at: string | null;
